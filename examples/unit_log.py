@@ -19,7 +19,7 @@ def fmt(v):
 
 def show(tag, val):
     x = Tensor([val])
-    y = (1 + x).log()
+    y = x.log1p()
     print(tag, "y", fmt(y.item()), "dtype", y.dtype, "n", 1)
 
 if __name__ == "__main__":

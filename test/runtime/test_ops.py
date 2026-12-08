@@ -955,6 +955,13 @@ class TestOps(TensorTestCase):
     helper_test_op([(5,7)], torch.log, Tensor.log)
     helper_test_op(None, torch.log, Tensor.log, vals=[[math.inf, -math.inf, math.nan]])
     helper_test_op([()], torch.log, Tensor.log)
+  def test_log1p(self):
+    helper_test_op([(5,7)], torch.log1p, Tensor.log1p)
+    helper_test_op(None, torch.log1p, Tensor.log1p, vals=[[math.inf, -math.inf, math.nan]])
+    helper_test_op([()], torch.log1p, Tensor.log1p)
+    # values too small to survive rounding in 1+x must keep their full log1p result instead of collapsing to 0
+    np.testing.assert_allclose(Tensor([1e-8, -1e-8, 1e-6, 1e-4], dtype=dtypes.float32).log1p().numpy(),
+                               torch.log1p(torch.tensor([1e-8, -1e-8, 1e-6, 1e-4], dtype=torch.float32)).numpy(), atol=1e-12, rtol=1e-6)
   def test_log10(self):
     helper_test_op([(5,7)], torch.log10, Tensor.log10)
     helper_test_op(None, torch.log10, Tensor.log10, vals=[[math.inf, -math.inf, math.nan]])

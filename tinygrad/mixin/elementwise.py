@@ -842,6 +842,28 @@ class ElementwiseMixin(CreationMixin):
     """
     return self.log2()*math.log(2)
 
+  def log1p(self) -> Self:
+    """
+    Computes the natural logarithm of (1 + input) element-wise, without forming ``1 + x`` explicitly.
+
+    For ``|x| < 0.005`` the first four terms of the Taylor series
+    ``x - x^2/2 + x^3/3 - x^4/4`` are used, so values too small to survive rounding in ``1 + x``
+    (e.g. ``1e-8`` in float32) keep their full log1p result instead of collapsing to 0.
+    The series input is clamped to ``[-1, 1]`` so its high powers can't overflow for inputs the
+    branch doesn't select, keeping the masked-off path finite for autograd.
+
+    See: https://en.wikipedia.org/wiki/Natural_logarithm#log1p
+
+    ```python exec="true" source="above" session="tensor" result="python"
+    print(Tensor([1e-8, 1e-4, 0.5]).log1p().numpy())
+    ```
+    """
+    self = self.cast(least_upper_float(self.dtype))
+    xs = self.clamp(-1, 1)
+    x2 = xs * xs
+    series = xs - x2 * 0.5 + x2 * xs * (1/3) - x2 * x2 * 0.25
+    return (self.abs() < 0.005).where(series, (1 + self).log()).cast(self.dtype)
+
   def log10(self) -> Self:
     """
     Computes the base-10 logarithm element-wise.
